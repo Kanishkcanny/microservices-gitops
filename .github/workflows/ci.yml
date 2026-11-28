@@ -46,7 +46,22 @@ jobs:
         run: |
           docker compose config --quiet
 
+      - name: Build User Service image
+        run: |
+          docker build \
+            -f services/user-service/Dockerfile \
+            -t "user-service:${GITHUB_SHA}" \
+            .
+
+      - name: Build Order Service image
+        run: |
+          docker build \
+            -f services/order-service/Dockerfile \
+            -t "order-service:${GITHUB_SHA}" \
+            .
+
       - name: Login to Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
@@ -54,28 +69,30 @@ jobs:
             --username "$DOCKERHUB_USERNAME" \
             --password-stdin
 
-      - name: Build User Service image
+      - name: Tag and Push User Service image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          docker build \
-            -f services/user-service/Dockerfile \
-            -t "$DOCKERHUB_USERNAME/user-service:latest" \
-            -t "$DOCKERHUB_USERNAME/user-service:${GITHUB_SHA}" \
-            .
+          docker tag \
+            "user-service:${GITHUB_SHA}" \
+            "$DOCKERHUB_USERNAME/user-service:${GITHUB_SHA}"
 
-      - name: Build Order Service image
-        run: |
-          docker build \
-            -f services/order-service/Dockerfile \
-            -t "$DOCKERHUB_USERNAME/order-service:latest" \
-            -t "$DOCKERHUB_USERNAME/order-service:${GITHUB_SHA}" \
-            .
+          docker tag \
+            "user-service:${GITHUB_SHA}" \
+            "$DOCKERHUB_USERNAME/user-service:latest"
 
-      - name: Push User Service image
-        run: |
-          docker push "$DOCKERHUB_USERNAME/user-service:latest"
           docker push "$DOCKERHUB_USERNAME/user-service:${GITHUB_SHA}"
+          docker push "$DOCKERHUB_USERNAME/user-service:latest"
 
-      - name: Push Order Service image
+      - name: Tag and Push Order Service image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          docker push "$DOCKERHUB_USERNAME/order-service:latest"
+          docker tag \
+            "order-service:${GITHUB_SHA}" \
+            "$DOCKERHUB_USERNAME/order-service:${GITHUB_SHA}"
+
+          docker tag \
+            "order-service:${GITHUB_SHA}" \
+            "$DOCKERHUB_USERNAME/order-service:latest"
+
           docker push "$DOCKERHUB_USERNAME/order-service:${GITHUB_SHA}"
+          docker push "$DOCKERHUB_USERNAME/order-service:latest"
