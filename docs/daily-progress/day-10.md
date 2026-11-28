@@ -1,27 +1,68 @@
-## Argo CD Self-Healing Test
+# Day 10: Argo CD Self-Healing Test
 
-### Objective
-Verify that Argo CD automatically restores
-Kubernetes resources when manual changes cause drift.
+## Objective
 
-### Test Procedure
-1. Checked production Order Service replicas.
-2. Manually scaled deployment from 1 to 0.
-3. Argo CD detected configuration drift.
-4. Argo CD automatically restored replicas to 1.
+Verify that Argo CD automatically detects configuration drift and restores Kubernetes resources to the desired state defined in Git.
 
-### Verification
+## Test Environment
 
-Command:
-kubectl get deployment order-service -n microservices-prod
+- Kubernetes: Kind
+- GitOps Tool: Argo CD
+- Application: `microservices-dev`
+- Namespace: `microservices`
 
-Result:
-READY: 1/1
+## Test Procedure
 
-Argo CD:
-microservices-dev: Synced / Healthy
-microservices-prod: Synced / Healthy
+1. Verified the desired replica count was 2.
+2. Manually scaled the Order Service deployment from 2 replicas to 1.
+3. Argo CD detected the configuration drift.
+4. Argo CD automatically reconciled the deployment.
+5. Verified that the Order Service returned to 2 replicas.
 
-### Outcome
-Self-healing successfully verified in the local Kind cluster.
-Dev environment remained unaffected.
+## Verification
+
+**Command:**
+
+```bash
+kubectl scale deployment/order-service --replicas=1 -n microservices
+```
+
+**Check deployment status:**
+
+```bash
+kubectl get deployment order-service -n microservices
+```
+
+**Final result:**
+
+- Order Service: 2/2 replicas ready.
+- User Service: 2/2 replicas ready.
+- Argo CD application: `microservices-dev`.
+- Sync Status: Synced.
+- Health Status: Healthy.
+
+**Argo CD configuration:**
+
+- Automated Sync: Enabled.
+- Prune: Enabled.
+- Self-Heal: Enabled.
+
+## Production Environment Verification
+
+The production application was checked separately.
+
+- Application: `microservices-prod`
+- Sync Status: Synced.
+- Health Status: Healthy.
+- Order Service: 1/1 replica ready.
+- User Service: 1/1 replica ready.
+
+The development self-healing experiment did not affect production.
+
+## Outcome
+
+Successfully verified Argo CD self-healing in the local Kind development cluster.
+
+When the actual Kubernetes state differed from the Git-defined desired state, Argo CD automatically restored the desired replica count.
+
+This demonstrates GitOps reconciliation and self-healing functionality.
