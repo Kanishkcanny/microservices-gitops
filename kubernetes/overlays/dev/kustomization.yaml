@@ -1,3 +1,4 @@
+
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -11,3 +12,9 @@ replicas:
     count: 2
   - name: user-service
     count: 2
+
+images:
+  - name: kanishkcanny/order-service
+    newTag: 97a04aecb6ab50ce0342bc474f523c3da777bc88
+  - name: kanishkcanny/user-service
+    newTag: 97a04aecb6ab50ce0342bc474f523c3da777bc88
