@@ -4,6 +4,7 @@ kind: Application
 metadata:
   name: microservices-prod
   namespace: argocd
+
 spec:
   project: default
 
@@ -17,8 +18,5 @@ spec:
     namespace: microservices-prod
 
   syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
     syncOptions:
       - CreateNamespace=true
