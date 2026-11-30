@@ -9,7 +9,7 @@ on:
       - main
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-and-validate:
@@ -128,3 +128,62 @@ jobs:
 
           docker push "$DOCKERHUB_USERNAME/order-service:${GITHUB_SHA}"
           docker push "$DOCKERHUB_USERNAME/order-service:latest"
+
+      - name: Update Development GitOps manifests
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          path = Path("kubernetes/overlays/dev/kustomization.yaml")
+          lines = path.read_text().splitlines(keepends=True)
+
+          username = os.environ["DOCKERHUB_USERNAME"]
+          sha = os.environ["IMAGE_TAG"]
+
+          targets = {
+              f"{username}/order-service",
+              f"{username}/user-service",
+          }
+
+          updated = set()
+          current_name = None
+
+          for index, line in enumerate(lines):
+              stripped = line.strip()
+
+              if stripped.startswith("- name:"):
+                  current_name = stripped.split(":", 1)[1].strip()
+
+              elif current_name in targets and stripped.startswith("newTag:"):
+                  indent = line[:len(line) - len(line.lstrip())]
+                  lines[index] = f"{indent}newTag: {sha}\n"
+                  updated.add(current_name)
+                  current_name = None
+
+          if updated != targets:
+              raise SystemExit(
+                  f"Expected to update {targets}, but updated {updated}"
+              )
+
+          path.write_text("".join(lines))
+          print(f"Updated Development images to {sha}")
+          PY
+
+          git diff --check
+          git diff -- kubernetes/overlays/dev/kustomization.yaml
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add kubernetes/overlays/dev/kustomization.yaml
+
+          if git diff --cached --quiet; then
+            echo "No manifest changes to commit."
+          else
+            git commit -m "gitops: update development images to ${IMAGE_TAG}"
+            git push
+          fi
