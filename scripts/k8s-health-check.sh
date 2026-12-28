@@ -161,33 +161,47 @@ else
     fi
 fi
 
+
 # 4. Argo CD application health
 echo
 echo "========== ARGO CD CHECK =========="
 
-if ! APPLICATIONS=$(kubectl get applications.argoproj.io -A -o json 2>/dev/null); then
-    fail "Unable to retrieve Argo CD applications"
-else
-    UNHEALTHY_APPS=$(printf '%s' "$APPLICATIONS" | jq -r '
-        .items[]
-        | select(
-            .status.sync.status != "Synced"
-            or .status.health.status != "Healthy"
-        )
-        | "\(.metadata.namespace)/\(.metadata.name): sync=\(.status.sync.status // "Unknown"), health=\(.status.health.status // "Unknown")"
-    ')
+CHECK_ARGOCD="${CHECK_ARGOCD:-true}"
 
-    APP_COUNT=$(printf '%s' "$APPLICATIONS" | jq '.items | length')
+case "$CHECK_ARGOCD" in
+    true)
+        if ! APPLICATIONS=$(kubectl get applications.argoproj.io -A -o json 2>/dev/null); then
+            fail "Unable to retrieve Argo CD applications"
+        else
+            UNHEALTHY_APPS=$(printf '%s' "$APPLICATIONS" | jq -r '
+                .items[]
+                | select(
+                    .status.sync.status != "Synced"
+                    or .status.health.status != "Healthy"
+                )
+                | "\(.metadata.namespace)/\(.metadata.name): sync=\(.status.sync.status // "Unknown"), health=\(.status.health.status // "Unknown")"
+            ')
 
-    if [[ "$APP_COUNT" -eq 0 ]]; then
-        fail "No Argo CD applications found"
-    elif [[ -n "$UNHEALTHY_APPS" ]]; then
-        fail "Unhealthy Argo CD applications:"
-        printf '%s\n' "$UNHEALTHY_APPS"
-    else
-        pass "All $APP_COUNT Argo CD applications are Synced and Healthy"
-    fi
-fi
+            APP_COUNT=$(printf '%s' "$APPLICATIONS" | jq '.items | length')
+
+            if [[ "$APP_COUNT" -eq 0 ]]; then
+                fail "No Argo CD applications found"
+            elif [[ -n "$UNHEALTHY_APPS" ]]; then
+                fail "Unhealthy Argo CD applications:"
+                printf '%s\n' "$UNHEALTHY_APPS"
+            else
+                pass "All $APP_COUNT Argo CD applications are Synced and Healthy"
+            fi
+        fi
+        ;;
+    false)
+        echo "[SKIP] Argo CD check disabled by configuration"
+        ;;
+    *)
+        fail "Invalid CHECK_ARGOCD value: $CHECK_ARGOCD (use true or false)"
+        ;;
+esac
+
 
 # 5. Final summary
 echo

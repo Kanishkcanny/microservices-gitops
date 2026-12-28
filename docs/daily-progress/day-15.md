@@ -210,3 +210,55 @@ It can serve as a foundation for future GitHub Actions monitoring integration.
 - Improve reporting and logging.
 - Integrate health checks into GitHub Actions.
 - Add automated failure testing.
+
+## GitHub Actions CI Integration
+
+Created a dedicated GitHub Actions workflow:
+
+`.github/workflows/kubernetes-health-check.yml`
+
+### Workflow Responsibilities
+
+1. Checks out the repository.
+2. Installs jq.
+3. Sets up Docker Buildx.
+4. Creates a temporary Kind cluster.
+5. Builds User Service and Order Service Docker images.
+6. Loads locally built images into Kind.
+7. Deploys microservices using the CI Kustomize overlay.
+8. Waits for both deployments to become available.
+9. Executes the Kubernetes health-check script.
+10. Collects Kubernetes diagnostics if a step fails.
+11. Deletes the temporary Kind cluster.
+
+### CI-specific Kustomize Overlay
+
+Created:
+
+`kubernetes/overlays/ci/kustomization.yaml`
+
+The overlay:
+- Uses locally built Docker images.
+- Sets image pull policy to `IfNotPresent`.
+- Configures one replica for each service.
+- Keeps development and production overlays separate.
+
+### Health Check Configuration
+
+The workflow sets:
+
+`CHECK_ARGOCD=false`
+
+Argo CD validation is skipped in CI because the temporary Kind cluster does not install Argo CD.
+
+Local execution continues to validate Argo CD by default.
+
+### Validation
+
+- YAML parsing: PASS.
+- Bash syntax validation: PASS.
+- Git whitespace validation: PASS.
+- Local Kubernetes health check: PASS.
+- CI workflow execution: Pending.
+
+The complete GitHub Actions workflow still needs to be executed and verified.

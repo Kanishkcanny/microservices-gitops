@@ -1,0 +1,97 @@
+
+name: Kubernetes Health Check
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kubernetes-health-check:
+    name: Deploy and Validate on Kind
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install jq
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y jq
+          jq --version
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Create Kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: ci-health-check
+
+      - name: Build User Service image
+        run: |
+          docker build \
+            -f services/user-service/Dockerfile \
+            -t user-service:ci \
+            .
+
+      - name: Build Order Service image
+        run: |
+          docker build \
+            -f services/order-service/Dockerfile \
+            -t order-service:ci \
+            .
+
+      - name: Load images into Kind
+        run: |
+          kind load docker-image user-service:ci \
+            --name ci-health-check
+
+          kind load docker-image order-service:ci \
+            --name ci-health-check
+
+      - name: Deploy microservices
+        run: |
+          kubectl apply -k kubernetes/overlays/ci
+
+      - name: Wait for deployments
+        run: |
+          kubectl rollout status deployment/user-service \
+            -n microservices --timeout=180s
+
+          kubectl rollout status deployment/order-service \
+            -n microservices --timeout=180s
+
+      - name: Validate Kubernetes resources
+        run: |
+          kubectl get nodes
+          kubectl get pods -A
+          kubectl get deployments -A
+
+      - name: Run Kubernetes health check
+        env:
+          CHECK_ARGOCD: "false"
+        run: |
+          chmod +x scripts/k8s-health-check.sh
+          ./scripts/k8s-health-check.sh
+
+      - name: Collect diagnostics on failure
+        if: failure()
+        run: |
+          kubectl get nodes -o wide || true
+          kubectl get pods -A -o wide || true
+          kubectl get deployments -A || true
+          kubectl get events -A --sort-by=.lastTimestamp || true
+          kubectl describe pods -n microservices || true
+      - name: Delete Kind cluster
+        if: always()
+        run: |
+          kind delete cluster --name ci-health-check
