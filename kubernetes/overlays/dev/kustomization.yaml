@@ -15,6 +15,6 @@ replicas:
 
 images:
   - name: kanishkcanny/order-service
-    newTag: dff0e98412cb0789a7a67f3b9888d18a153a7c5f
+    newTag: dd51251c36561ec643bd88eca1d51c685f37af29
   - name: kanishkcanny/user-service
-    newTag: dff0e98412cb0789a7a67f3b9888d18a153a7c5f
+    newTag: dd51251c36561ec643bd88eca1d51c685f37af29
