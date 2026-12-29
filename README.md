@@ -1,13 +1,15 @@
+
+
 # Microservices GitOps Project
 
 A hands-on DevOps project demonstrating a Python-based microservices architecture deployed on Kubernetes using Docker, Kustomize, Kind and Argo CD.
 
-The project contains two independent FastAPI services that communicate over HTTP. It implements containerization, Kubernetes orchestration, environment-specific configuration, automated CI testing, GitOps-based deployment and Kubernetes health-check automation.
+The project contains two independent FastAPI services that communicate over HTTP. It implements containerization, Kubernetes orchestration, environment-specific configuration, GitOps deployment, automated CI workflows and Kubernetes health-check automation.
 
 **Project:** Microservices GitOps
 **Author:** Kanishka Bhardwaj
 **Repository:** [github.com/Kanishkcanny/microservices-gitops](https://github.com/Kanishkcanny/microservices-gitops)
-**Deployment Environment:** Local Kubernetes cluster using Kind
+**Deployment environment:** Local Kubernetes cluster using Kind
 
 ---
 
@@ -15,7 +17,7 @@ The project contains two independent FastAPI services that communicate over HTTP
 
 This project demonstrates how to build, containerize, deploy and manage a microservices application using modern DevOps practices.
 
-It contains two independent services:
+It contains two services:
 
 - **User Service:** Manages user information and exposes REST API endpoints.
 - **Order Service:** Manages order information and communicates with the User Service to retrieve associated user details.
@@ -24,18 +26,9 @@ The application is deployed to Kubernetes with separate Development and Producti
 
 Argo CD continuously monitors the Git repository and synchronizes Kubernetes resources with the desired configuration.
 
-The project also includes:
-
-- Docker-based application containerization.
-- Docker Compose for local integration testing.
-- GitHub Actions CI pipeline.
-- Kubernetes deployments using Kustomize.
-- Argo CD GitOps automation.
-- Automated Kubernetes health checks using Bash and jq.
-
 ## 2. Architecture
 
-### Application Architecture
+### Application architecture
 
 ```mermaid
 flowchart TD
@@ -47,38 +40,37 @@ flowchart TD
     B --> E[Order Data]
 ```
 
-### CI/CD and GitOps Architecture
+### GitOps deployment architecture
 
 ```mermaid
 flowchart TD
     A[Developer]
     B[GitHub Repository]
-    C[GitHub Actions CI]
-    D[Docker Compose Integration Tests]
-    E[Docker Hub]
-    F[Argo CD]
-    G[Kind Kubernetes Cluster]
-    H[Development Namespace]
-    I[Production Namespace]
+    C[Argo CD]
+    D[Kind Kubernetes Cluster]
+    E[Development Environment]
+    F[Production Environment]
+    G[Order Service]
+    H[User Service]
 
     A -->|Git Push| B
-    B --> C
-    C --> D
-    D -->|Successful Tests| E
-    E --> F
-    B -->|GitOps Configuration| F
+    B -->|Repository Monitoring| C
+    C -->|Automated Sync| D
+    D --> E
+    D --> F
+    E --> G
+    E --> H
     F --> G
-    G --> H
-    G --> I
+    F --> H
 ```
 
-### GitOps Workflow
+### GitOps workflow
 
 1. Kubernetes configuration is maintained in GitHub.
-2. Kustomize manages shared base configuration.
+2. Kustomize manages the shared base configuration.
 3. Development and Production overlays define environment-specific settings.
-4. Argo CD monitors the Git repository.
-5. Argo CD synchronizes Kubernetes resources.
+4. Argo CD monitors the repository.
+5. Argo CD automatically synchronizes Kubernetes resources.
 6. Self-healing restores resources when manual changes create configuration drift.
 
 ## 3. Technology Stack
@@ -96,13 +88,12 @@ flowchart TD
 | Kind | Local Kubernetes cluster |
 | Kustomize | Kubernetes configuration management |
 | Argo CD | GitOps continuous delivery |
-| GitHub Actions | CI automation |
-| Docker Hub | Container image registry |
-| Bash | Operational automation |
+| Bash | Kubernetes health-check automation |
 | jq | JSON processing |
 | Git | Version control |
 | GitHub | Source code and configuration repository |
-| Linux / WSL2 | Development environment |
+| GitHub Actions | CI automation |
+| Linux / Debian | Development environment |
 
 ## 4. Project Structure
 
@@ -112,10 +103,12 @@ microservices-gitops/
 ├── services/
 │   ├── user-service/
 │   │   ├── main.py
+│   │   ├── requirements.txt
 │   │   └── Dockerfile
 │   │
 │   └── order-service/
 │       ├── main.py
+│       ├── requirements.txt
 │       └── Dockerfile
 │
 ├── docker/
@@ -131,7 +124,10 @@ microservices-gitops/
 │       ├── dev/
 │       │   └── kustomization.yaml
 │       │
-│       └── prod/
+│       ├── prod/
+│       │   └── kustomization.yaml
+│       │
+│       └── ci/
 │           └── kustomization.yaml
 │
 ├── gitops/
@@ -144,16 +140,18 @@ microservices-gitops/
 │
 ├── tests/
 │
-├── .github/
-│   └── workflows/
-│       └── ci.yml
-│
 ├── docs/
 │   ├── daily-progress/
 │   ├── troubleshooting/
 │   ├── architecture/
 │   └── screenshots/
 │
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       └── kubernetes-health-check.yml
+│
+├── CHANGELOG.md
 ├── docker-compose.yml
 ├── requirements.txt
 ├── .gitignore
@@ -181,7 +179,7 @@ microservices-gitops/
 | GET | `/health` | Health check |
 | GET | `/orders` | List orders |
 | GET | `/orders/{order_id}` | Retrieve an order |
-| GET | `/orders/{order_id}/details` | Retrieve order with associated user details |
+| GET | `/orders/{order_id}/details` | Retrieve an order with associated user details |
 | GET | `/docs` | Interactive API documentation |
 
 The Order Service communicates with the User Service over HTTP.
@@ -190,7 +188,7 @@ The Order Service communicates with the User Service over HTTP.
 
 ### Prerequisites
 
-- Ubuntu / Linux
+- Linux / Debian / Ubuntu
 - Docker
 - Docker Compose
 - Git
@@ -199,7 +197,6 @@ Clone the repository:
 
 ```bash
 git clone https://github.com/Kanishkcanny/microservices-gitops.git
-
 cd microservices-gitops
 ```
 
@@ -229,21 +226,18 @@ docker compose down
 
 ## 7. Test Application Endpoints
 
-### User Service
+Test the User Service:
 
 ```bash
 curl http://localhost:8001/health
-
 curl http://localhost:8001/users
 ```
 
-### Order Service
+Test the Order Service:
 
 ```bash
 curl http://localhost:8002/health
-
 curl http://localhost:8002/orders
-
 curl http://localhost:8002/orders/101/details
 ```
 
@@ -267,81 +261,7 @@ Expected Order Service health response:
 
 The order details endpoint should return order information together with its associated user information.
 
-## 8. Docker-Based Integration Testing
-
-Docker Compose is used to start both microservices in a shared environment for integration testing.
-
-The testing process includes:
-
-1. Building both service images.
-2. Starting both services.
-3. Waiting for services to become healthy.
-4. Running integration tests.
-5. Stopping containers and cleaning temporary resources.
-
-The integration tests validate communication between the Order Service and User Service.
-
-## 9. GitHub Actions CI Pipeline
-
-GitHub Actions automates application validation and Docker image publishing.
-
-### Pipeline Workflow
-
-The CI workflow is maintained at:
-
-```text
-.github/workflows/ci.yml
-```
-
-The pipeline performs the following stages:
-
-1. Checks out the GitHub repository.
-2. Sets up Python 3.12.
-3. Installs application dependencies.
-4. Runs unit tests for both services.
-5. Validates Python syntax.
-6. Validates Docker Compose configuration.
-7. Builds Docker images for both services.
-8. Starts both microservices using Docker Compose.
-9. Waits for services to become healthy.
-10. Runs integration tests.
-11. Stops containers and removes temporary volumes.
-12. Authenticates with Docker Hub.
-13. Tags and pushes Docker images when changes are pushed to the `main` branch.
-
-### Automated Testing
-
-Unit tests:
-
-```bash
-python -m pytest -v tests/test_order_service.py tests/test_user_service.py
-```
-
-Docker Compose validation:
-
-```bash
-docker compose config
-```
-
-Run integration tests locally:
-
-```bash
-docker compose up -d --build
-
-python -m pytest -v
-
-docker compose down
-```
-
-### CI Pipeline Benefits
-
-- Automated application testing.
-- Early detection of code and configuration errors.
-- Docker image build validation.
-- Automated integration testing.
-- Consistent image publishing workflow.
-
-## 10. Kubernetes Deployment
+## 8. Kubernetes Deployment
 
 The application is deployed to a local Kind Kubernetes cluster.
 
@@ -354,45 +274,147 @@ The Kubernetes configuration uses:
 - CPU and memory requests and limits.
 - Kustomize for reusable configuration.
 
-### Verify the Cluster
+### Verify the cluster
 
 ```bash
 kubectl get nodes
 ```
 
-### Verify Development Resources
+### Verify Development resources
 
 ```bash
 kubectl get all -n microservices
 ```
 
-### Verify Production Resources
+### Verify Production resources
 
 ```bash
 kubectl get all -n microservices-prod
 ```
 
-### Check Deployments
+### Check deployments
 
 ```bash
 kubectl get deployments -n microservices
-
 kubectl get deployments -n microservices-prod
 ```
 
-### Check Pods
+### Check pods
 
 ```bash
 kubectl get pods -o wide -n microservices
-
 kubectl get pods -o wide -n microservices-prod
 ```
 
-## 11. Kustomize Environment Configuration
+## 9. GitHub Actions CI/CD Pipelines
+
+GitHub Actions is used to automate application validation, container builds and Kubernetes health-check testing.
+
+Two independent workflows are configured.
+
+### 9.1 Microservices CI Pipeline
+
+**Workflow:** `.github/workflows/ci.yml`
+
+**Triggers:**
+- Push to `main`.
+- Pull requests targeting `main`.
+
+**Pipeline stages:**
+
+1. Checkout repository.
+2. Set up Python.
+3. Install application dependencies.
+4. Run automated unit tests.
+5. Validate Python compilation.
+6. Validate Docker Compose configuration.
+7. Build User Service Docker image.
+8. Build Order Service Docker image.
+9. Start services and perform health checks.
+10. Run integration tests.
+11. Stop Docker Compose services.
+12. Authenticate with Docker Hub and publish images for successful pushes to `main`.
+13. Update Development Kubernetes image tags with the Git commit SHA and commit the GitOps change.
+
+**Required GitHub Actions secrets:**
+
+| Secret | Purpose |
+|---|---|
+| `DOCKERHUB_USERNAME` | Docker Hub authentication |
+| `DOCKERHUB_TOKEN` | Docker Hub access token |
+
+Never store credentials directly in workflow files.
+
+### 9.2 Kubernetes Health Check Workflow
+
+**Workflow:** `.github/workflows/kubernetes-health-check.yml`
+
+**Triggers:**
+- Push to `main`.
+- Pull requests targeting `main`.
+- Manual execution using `workflow_dispatch`.
+
+The workflow creates a temporary Kind cluster and validates the application deployment.
+
+**Pipeline stages:**
+
+1. Checkout repository.
+2. Install jq.
+3. Configure Docker Buildx.
+4. Create a temporary Kind cluster named `ci-health-check`.
+5. Build the User Service image.
+6. Build the Order Service image.
+7. Load both locally built images into Kind.
+8. Deploy the CI Kustomize overlay.
+9. Wait for both Kubernetes deployments to become available.
+10. Validate Kubernetes nodes, pods and deployments.
+11. Execute the Kubernetes health-check script.
+12. Collect Kubernetes diagnostics if the workflow fails.
+13. Delete the temporary Kind cluster.
+
+### CI-specific Kustomize overlay
+
+**Location:** `kubernetes/overlays/ci/`
+
+The CI overlay:
+
+- Uses the shared Kubernetes base.
+- Configures one replica for each service.
+- Uses locally built Docker images.
+- Sets `imagePullPolicy: IfNotPresent`.
+- Keeps CI deployment configuration separate from Development and Production.
+
+The workflow sets:
+
+```yaml
+CHECK_ARGOCD: "false"
+```
+
+This is because the temporary CI cluster does not install Argo CD. The script skips the Argo CD check while validating the remaining Kubernetes resources.
+
+### 9.3 Verified GitHub Actions Results
+
+Both workflows completed successfully on GitHub Actions.
+
+| Workflow | Result |
+|---|---|
+| Microservices CI | PASS |
+| Kubernetes Health Check | PASS |
+
+**Recorded successful executions:**
+
+| Workflow | Execution time |
+|---|---:|
+| Microservices CI | 1m 12s |
+| Kubernetes Health Check | 1m 47s |
+
+These results verify the successful executions recorded in GitHub Actions.
+
+## 10. Kustomize Environment Configuration
 
 Kustomize maintains a common Kubernetes base configuration and environment-specific overlays.
 
-### Base Configuration
+### Base configuration
 
 The base contains shared Kubernetes resources:
 
@@ -402,7 +424,7 @@ The base contains shared Kubernetes resources:
 - Deployments
 - Services
 
-### Development Environment
+### Development environment
 
 Path:
 
@@ -416,7 +438,7 @@ Apply Development configuration:
 kubectl apply -k kubernetes/overlays/dev
 ```
 
-### Production Environment
+### Production environment
 
 Path:
 
@@ -430,7 +452,21 @@ Apply Production configuration:
 kubectl apply -k kubernetes/overlays/prod
 ```
 
-### Validate Rendered Manifests
+### CI environment
+
+Path:
+
+```text
+kubernetes/overlays/ci/
+```
+
+Render CI manifests:
+
+```bash
+kubectl kustomize kubernetes/overlays/ci
+```
+
+### Validate rendered manifests
 
 Development:
 
@@ -444,7 +480,7 @@ Production:
 kubectl kustomize kubernetes/overlays/prod
 ```
 
-### Environment Configuration
+### Environment configuration
 
 | Configuration | Development | Production |
 |---|---|---|
@@ -453,9 +489,9 @@ kubectl kustomize kubernetes/overlays/prod
 | User Service replicas | 2 | 1 |
 | Configuration | Dev overlay | Prod overlay |
 
-## 12. Argo CD GitOps Deployment
+## 11. Argo CD GitOps Deployment
 
-Argo CD implements GitOps continuous delivery.
+Argo CD is used to implement GitOps continuous delivery.
 
 Two Argo CD Applications are configured:
 
@@ -464,7 +500,7 @@ Two Argo CD Applications are configured:
 
 Both applications use the GitHub repository as their source of truth.
 
-### Argo CD Configuration
+### Argo CD configuration
 
 Repository:
 
@@ -484,7 +520,7 @@ Production path:
 kubernetes/overlays/prod
 ```
 
-### Verify Argo CD Applications
+### Verify Argo CD applications
 
 ```bash
 kubectl get applications -n argocd
@@ -498,28 +534,25 @@ microservices-dev   Synced        Healthy
 microservices-prod  Synced        Healthy
 ```
 
-### Inspect an Application
+### Inspect an application
 
 ```bash
 kubectl describe application microservices-dev -n argocd
-```
-
-```bash
 kubectl describe application microservices-prod -n argocd
 ```
 
-### Important GitOps Settings
+### Important GitOps settings
 
-The applications use:
+The applications use automated synchronization with:
 
 - Automated sync.
 - Prune enabled.
 - Self-heal enabled.
 - Namespace creation enabled.
 
-These settings allow Argo CD to reconcile the cluster with the desired configuration stored in Git.
+This allows Argo CD to reconcile the cluster with the desired configuration stored in Git.
 
-## 13. Service-to-Service Communication Testing
+## 12. Service-to-Service Communication Testing
 
 The Order Service communicates with the User Service using Kubernetes service discovery.
 
@@ -543,9 +576,54 @@ Expected response:
 {"status":"healthy","service":"user-service"}
 ```
 
+## 13. Argo CD Self-Healing Verification
+
+Self-healing was tested in the Production environment.
+
+### Test scenario
+
+1. Checked the Production Order Service replica count.
+2. Manually scaled the deployment from one replica to zero.
+3. Argo CD detected the configuration drift.
+4. Argo CD restored the replica count to the desired value of one.
+5. Verified the deployment returned to a healthy state.
+
+### Test commands
+
+```bash
+kubectl get deployment order-service -n microservices-prod
+```
+
+Manually scale the deployment:
+
+```bash
+kubectl scale deployment order-service \
+  --replicas=0 -n microservices-prod
+```
+
+Check the deployment:
+
+```bash
+kubectl get deployment order-service -n microservices-prod
+```
+
+Verify Argo CD:
+
+```bash
+kubectl get applications -n argocd
+```
+
+Verify the final replica count:
+
+```bash
+kubectl get deployment order-service -n microservices-prod
+```
+
+**Verified outcome:** Argo CD restored the manually changed replica count to one and the application returned to `Synced / Healthy`.
+
 ## 14. Testing and Validation
 
-The following scenarios have been verified in the local Kind cluster:
+The following scenarios have been verified in the local Kind cluster and GitHub Actions.
 
 | Test | Result |
 |---|---|
@@ -560,9 +638,12 @@ The following scenarios have been verified in the local Kind cluster:
 | Argo CD self-healing | Verified |
 | Production replica restoration | Verified |
 | Docker-based integration testing | Verified |
-| GitHub Actions CI integration | Implemented |
+| Microservices CI workflow | Verified |
+| Kubernetes Health Check workflow | Verified |
+| CI Kustomize manifest rendering | Verified |
+| Temporary Kind deployment validation | Verified |
 
-These results refer to the local Kind environment, not a cloud-hosted production environment.
+These results refer to the local Kind environment and successful GitHub Actions executions, not a cloud-hosted production environment.
 
 ## 15. Kubernetes Health Check Automation
 
@@ -589,15 +670,21 @@ Automate routine Kubernetes health checks and provide a clear summary of cluster
 
 ### Implemented Health Checks
 
-The script performs four independent health checks.
+The script validates dependencies and performs four main health-check categories.
 
-**1. Kubernetes Node Readiness**
+**1. Dependency Validation**
+
+- Checks whether `kubectl` is available.
+- Checks whether `jq` is available.
+- Validates the required command dependencies before running health checks.
+
+**2. Kubernetes Node Readiness**
 
 - Checks all Kubernetes nodes.
 - Verifies that every node is in the `Ready` state.
 - Reports failure if any node is not ready.
 
-**2. Pod Readiness**
+**3. Pod Readiness**
 
 - Checks pods across all namespaces.
 - Validates pod phase.
@@ -607,18 +694,36 @@ The script performs four independent health checks.
 
 Pod information is retrieved in JSON format and evaluated using `jq`.
 
-**3. Deployment Availability**
+**4. Deployment Availability**
 
 - Checks deployments across all namespaces.
 - Compares desired replicas with available replicas.
 - Reports failure if deployments do not have their desired replicas available.
 
-**4. Argo CD Application Health**
+**5. Argo CD Application Health**
 
 - Checks all Argo CD applications.
 - Validates synchronization status.
 - Verifies application health status.
 - Reports failure if an application is not `Synced` or `Healthy`.
+
+### Configurable Argo CD Check
+
+The script supports the `CHECK_ARGOCD` environment variable.
+
+Enable the Argo CD check:
+
+```bash
+./scripts/k8s-health-check.sh
+```
+
+Skip the Argo CD check:
+
+```bash
+CHECK_ARGOCD=false ./scripts/k8s-health-check.sh
+```
+
+This configuration is used in the temporary CI cluster because Argo CD is not installed there.
 
 ### Health Summary and Exit Codes
 
@@ -631,7 +736,7 @@ At the end of execution, the script displays:
 
 | Exit Code | Meaning |
 |---|---|
-| `0` | All health checks passed |
+| `0` | All enabled health checks passed |
 | `1` | One or more health checks failed |
 
 ### Dependencies
@@ -672,7 +777,7 @@ Check the exit code:
 echo $?
 ```
 
-### Verified Test Results
+### Verified Local Test Results
 
 The script was executed against the local Kind Kubernetes cluster.
 
@@ -687,12 +792,25 @@ The script was executed against the local Kind Kubernetes cluster.
 
 | Metric | Result |
 |---|---:|
-| Total Checks Passed | 4 |
+| Total Checks Passed | 5 |
 | Total Checks Failed | 0 |
 | Overall Cluster Status | HEALTHY |
 | Exit Code | 0 |
 
-Bash syntax validation also completed successfully without errors.
+The summary includes dependency validation as well as the four main health-check categories.
+
+### CI Execution
+
+The health-check script also runs inside the Kubernetes Health Check GitHub Actions workflow.
+
+In CI:
+
+- A temporary Kind cluster is created.
+- Both microservices are built and deployed.
+- Kubernetes workloads are validated.
+- The health-check script runs with Argo CD disabled.
+- Diagnostics are collected if a failure occurs.
+- The temporary cluster is deleted after execution.
 
 ### Key Learnings
 
@@ -702,65 +820,17 @@ Bash syntax validation also completed successfully without errors.
 - Understanding pod phases, container readiness and init container states.
 - Comparing desired and available deployment replicas.
 - Validating Argo CD synchronization and application health.
+- Using environment variables to configure script behavior.
 - Using exit codes to communicate script execution results.
-- Building reusable scripts for operational automation.
+- Integrating operational scripts into GitHub Actions.
 
 ### Outcome
 
 Successfully developed and tested a reusable Kubernetes health-check automation script.
 
-The script provides read-only cluster health information and can be used as a foundation for operational monitoring and future CI/CD integration.
+The script provides read-only cluster health information and is integrated into a dedicated GitHub Actions workflow.
 
-### Future Improvements
-
-- Improve command dependency and error handling.
-- Add configurable namespace filtering.
-- Generate timestamped health-check reports.
-- Integrate health checks into GitHub Actions.
-- Add automated failure scenarios to validate the script's detection capabilities.
-
-## 16. Argo CD Self-Healing Verification
-
-Self-healing was tested in the Production environment.
-
-### Test Scenario
-
-1. Checked the Production Order Service replica count.
-2. Manually scaled the deployment from one replica to zero.
-3. Argo CD detected the configuration drift.
-4. Argo CD restored the replica count to the desired value of one.
-5. Verified the deployment returned to a healthy state.
-
-### Test Commands
-
-Check the deployment:
-
-```bash
-kubectl get deployment order-service -n microservices-prod
-```
-
-Manually scale the deployment:
-
-```bash
-kubectl scale deployment order-service \
---replicas=0 -n microservices-prod
-```
-
-Check the deployment again:
-
-```bash
-kubectl get deployment order-service -n microservices-prod
-```
-
-Verify Argo CD:
-
-```bash
-kubectl get applications -n argocd
-```
-
-**Verified outcome:** Argo CD restored the manually changed replica count to one and the application returned to `Synced / Healthy`.
-
-## 17. Troubleshooting and Documentation
+## 16. Troubleshooting and Documentation
 
 Project implementation notes and troubleshooting reports are maintained in:
 
@@ -781,11 +851,10 @@ Topics documented include:
 - Argo CD synchronization.
 - Production deployment validation.
 - Self-healing verification.
-- Kubernetes pod restart investigation.
-- Registry connectivity and image-pull troubleshooting.
 - Kubernetes health-check automation.
+- CI workflow validation.
 
-## 18. Current Implementation Status
+## 17. Current Implementation Status
 
 ### Completed
 
@@ -801,6 +870,7 @@ Topics documented include:
 - [x] Kustomize base configuration
 - [x] Development overlay
 - [x] Production overlay
+- [x] CI Kustomize overlay
 - [x] Kind local Kubernetes cluster
 - [x] Argo CD installation and configuration
 - [x] GitHub repository integration
@@ -808,10 +878,11 @@ Topics documented include:
 - [x] Automated pruning and self-healing
 - [x] Development and Production deployment validation
 - [x] Production self-healing test
-- [x] Docker-based application integration testing
-- [x] GitHub Actions CI workflow
-- [x] Kubernetes health-check automation
-- [x] Bash and jq-based readiness validation
+- [x] Microservices CI GitHub Actions workflow
+- [x] Kubernetes Health Check GitHub Actions workflow
+- [x] Kubernetes health-check automation script
+- [x] CI deployment validation using Kind
+- [x] Automated failure diagnostics in CI
 - [x] Technical documentation
 
 ### Planned
@@ -819,12 +890,12 @@ Topics documented include:
 - [ ] Helm chart implementation
 - [ ] Prometheus monitoring
 - [ ] Grafana dashboards
-- [ ] Cloud deployment
+- [ ] Advanced observability and alerting
+- [ ] Cloud deployment on AWS
 - [ ] Production-grade security and secrets management
-- [ ] Kubernetes health-check integration with GitHub Actions
-- [ ] Automated failure testing for health-check validation
+- [ ] Automated failure scenario testing
 
-## 19. Future Roadmap
+## 18. Future Roadmap
 
 The next development stages will focus on:
 
@@ -833,10 +904,10 @@ The next development stages will focus on:
 3. Implementing observability and alerting.
 4. Deploying the application to AWS.
 5. Improving security and secrets management.
-6. Integrating Kubernetes health checks into CI/CD.
+6. Extending Kubernetes health checks and CI/CD validation.
 7. Implementing automated failure testing.
 
-## 20. Learning Objectives
+## 19. Learning Objectives
 
 This project provides practical experience with:
 
@@ -868,7 +939,7 @@ This project provides practical experience with:
 
 The application has separate Development and Production configurations, automated CI testing, GitOps synchronization, a verified self-healing workflow and reusable Kubernetes health-check automation.
 
-Cloud deployment, monitoring and additional CI/CD automation remain planned.
+Cloud deployment, monitoring and additional infrastructure enhancements remain planned.
 
 ## Author
 
