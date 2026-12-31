@@ -1,0 +1,5 @@
+userService:
+  replicaCount: 2
+
+orderService:
+  replicaCount: 2
